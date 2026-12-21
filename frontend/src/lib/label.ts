@@ -23,10 +23,17 @@ function kotakTeks(c: CanvasRenderingContext2D, t: string, x: number, y: number,
 
 /** Satu label digambar langsung per titik printer (1 mm = 8 px), hitam-putih: hasilnya sama untuk cetak, PNG, dan PDF. */
 export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null): HTMLCanvasElement {
-  const [wm, hm] = UKURAN_MM[o]; const W = wm * DPMM, H = hm * DPMM, M = 8;
+  if (o === "landscape") {                                    // landscape = tata letak portrait yang diputar 90° searah jarum jam, bukan ditata ulang
+    const p = gambarLabel(a, jenis, "portrait", logo);
+    const cv = document.createElement("canvas"); cv.width = p.height; cv.height = p.width;
+    const c = cv.getContext("2d")!; c.imageSmoothingEnabled = false;
+    c.translate(cv.width, 0); c.rotate(Math.PI / 2); c.drawImage(p, 0, 0);
+    return cv;
+  }
+  const [wm, hm] = UKURAN_MM.portrait; const W = wm * DPMM, H = hm * DPMM, M = 8;
   const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
   const c = cv.getContext("2d")!; c.fillStyle = "#fff"; c.fillRect(0, 0, W, H); c.fillStyle = "#000"; c.textBaseline = "alphabetic";
-  const land = o === "landscape";
+  const land = false;
 
   // area isi: potret = seluruh lebar; lanskap QR = kolom kanan, barcode = seluruh lebar
   const kolomKiri = jenis === "qr" && land ? H : 0;           // lanskap + QR: QR di kiri berbentuk kotak
