@@ -20,6 +20,16 @@ function teksMuat(c: CanvasRenderingContext2D, t: string, lebar: number, px: num
   let s = px;
   for (; s > 9; s--) { c.font = `${tebal ? "bold " : ""}${s}px ${mono ? "monospace" : "Arial, sans-serif"}`; if (c.measureText(t).width <= lebar) break; }
 }
+/** Pecah ID di tanda "-" menjadi dua baris yang panjangnya paling seimbang (tanda "-" tetap di akhir baris pertama). */
+export function duaBaris(t: string): [string, string] {
+  let terbaik: [string, string] = [t, ""], selisih = Infinity;
+  for (let i = 0; i < t.length; i++) if (t[i] === "-") {
+    const a = t.slice(0, i + 1), b = t.slice(i + 1), d = Math.abs(a.length - b.length);
+    if (b && d < selisih) { selisih = d; terbaik = [a, b]; }
+  }
+  return terbaik;
+}
+
 function kotakTeks(c: CanvasRenderingContext2D, t: string, x: number, y: number, lebar: number, px: number, mono: boolean, tengah = true) {
   teksMuat(c, t, lebar, px, mono);
   c.textAlign = tengah ? "center" : "left"; c.fillText(t, tengah ? x + lebar / 2 : x, y);
@@ -69,7 +79,11 @@ export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTML
     const bc = document.createElement("canvas");              // 1 titik per modul: tajam di 203 dpi
     JsBarcode(bc, a.kode, { format: "CODE128", displayValue: false, margin: 0, width: 1, height: land ? 110 : 120, lineColor: "#000", background: "#fff" });
     c.imageSmoothingEnabled = false;
-    const sisaY = H - M - idTinggi - 4 - y;
+    const [b1, b2] = duaBaris(a.kode);                          // ID di bawah barcode: 2 baris, huruf lebih besar
+    let fs = 30; c.font = `bold ${fs}px monospace`;
+    while (fs > 12 && Math.max(c.measureText(b1).width, c.measureText(b2).width) > W - 2 * M) { fs--; c.font = `bold ${fs}px monospace`; }
+    const idBlok = b2 ? fs * 2 + 6 : fs + 2;
+    const sisaY = H - M - idBlok - 4 - y;
     if (bc.width <= W - 2 * M) {                              // muat mendatar
       const bh = Math.min(bc.height, sisaY);
       c.drawImage(bc, Math.floor((W - bc.width) / 2), y + Math.floor((sisaY - bh) / 2), bc.width, bh);
@@ -78,7 +92,9 @@ export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTML
       const sc = Math.min(1, sisaY / bc.width), bw = bc.width * sc, bh = Math.min(bc.height, W - 2 * M);
       c.drawImage(bc, -bw / 2, -bh / 2, bw, bh); c.restore();
     }
-    c.fillStyle = "#000"; kotakTeks(c, a.kode, M, H - M - 2, W - 2 * M, 16, true);
+    c.fillStyle = "#000"; c.textAlign = "center";
+    c.font = `bold ${fs}px monospace`;
+    if (b2) { c.fillText(b1, W / 2, H - M - fs - 4); c.fillText(b2, W / 2, H - M - 2); } else c.fillText(b1, W / 2, H - M - 2);
   }
   return cv;
 }
