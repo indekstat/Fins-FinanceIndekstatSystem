@@ -21,3 +21,17 @@ export function Barcode({ kode, height = 46 }: { kode: string; height?: number }
   }, [kode, height]);
   return <svg ref={ref} className="max-w-full" />;
 }
+
+/** Barcode tanpa teks yang memenuhi kotaknya (lebar/tinggi mengikuti induk) — dipakai untuk label berukuran tetap. */
+export function BarcodePenuh({ kode }: { kode: string }) {
+  const ref = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    JsBarcode(el, kode, { format: "CODE128", displayValue: false, margin: 0, width: 2, height: 60 });
+    const w = el.getAttribute("width"), h = el.getAttribute("height");
+    el.setAttribute("viewBox", `0 0 ${parseFloat(w || "0")} ${parseFloat(h || "0")}`);
+    el.removeAttribute("width"); el.removeAttribute("height");
+    el.setAttribute("preserveAspectRatio", "none");
+  }, [kode]);
+  return <svg ref={ref} style={{ width: "100%", height: "100%", display: "block" }} />;
+}
