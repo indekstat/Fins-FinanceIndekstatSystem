@@ -1,0 +1,7 @@
+- Sistem ini bertujuan untuk menginventarisir daftar aset perusahaan
+- Daftar aset di tab "Inventarisasi" file /Users/indekstat27/Documents/GitHub/Fins-FinanceIndekstatSystem/Sheet Asset.xlsx
+- Bikin admin aja satu
+- Nanti asetnya bisa generate barcode dan qr code dari ID aset nya
+- pas QR code discan, muncul informasi asetnya
+- sementara gitu dulu
+- bikin by techstack yg mirip sama /Users/indekstat27/Documents/GitHub/Aplikasi-Peta-Potensi

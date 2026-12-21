@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+:root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; }
+body { background: #f8fafc; color: var(--ink); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.inp { width: 100%; border: 1px solid #cbd5e1; border-radius: .5rem; padding: .5rem .75rem; background: #fff; font-size: .875rem; }
+.inp:focus { outline: 2px solid #3b82f6; outline-offset: -1px; }
+.btn { display: inline-flex; align-items: center; gap: .4rem; border-radius: .5rem; padding: .5rem .9rem; font-size: .875rem; font-weight: 600; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+.btn:hover { background: #f1f5f9; }
+.btn-primary { background: #0066ff; border-color: #0066ff; color: #fff; }
+.btn-primary:hover { background: #004ecc; }
+.btn-danger { color: #b91c1c; }
+
+/* Cetak label: ukuran tiap label tetap, A4 berisi beberapa kolom */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  @page { size: A4; margin: 10mm; }
+}
