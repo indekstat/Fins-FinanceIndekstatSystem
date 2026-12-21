@@ -1,11 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, Pencil, Plus, Printer, QrCode, Search, Trash2 } from "lucide-react";
+import { Barcode, LogOut, Pencil, Plus, QrCode, Search, Trash2 } from "lucide-react";
 import { api, ApiError, getToken, setToken, tampilTeks, type Aset } from "@/lib/api";
 import Logo from "@/components/Logo";
 import AsetForm from "@/components/AsetForm";
-import LabelCetak from "@/components/LabelCetak";
+import LabelCetak, { type JenisLabel } from "@/components/LabelCetak";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -14,7 +14,7 @@ export default function Dashboard() {
   const [q, setQ] = useState(""); const [lokasi, setLokasi] = useState(""); const [kategori, setKategori] = useState(""); const [kondisi, setKondisi] = useState("");
   const [pilih, setPilih] = useState<Set<number>>(new Set());
   const [form, setForm] = useState<{ aset: Aset | null } | null>(null);
-  const [label, setLabel] = useState<Aset[] | null>(null);
+  const [label, setLabel] = useState<{ daftar: Aset[]; jenis: JenisLabel } | null>(null);
 
   const keluar = useCallback(() => { setToken(null); router.replace("/login"); }, [router]);
   const ambil = useCallback(async () => {
@@ -43,7 +43,7 @@ export default function Dashboard() {
   const toggle = (id: number) => setPilih((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const semuaTerpilih = tampil.length > 0 && tampil.every((a) => pilih.has(a.id));
 
-  if (label) return <LabelCetak daftar={label} tutup={() => setLabel(null)} />;
+  if (label) return <LabelCetak daftar={label.daftar} jenis={label.jenis} tutup={() => setLabel(null)} />;
 
   return (
     <div className="mx-auto max-w-7xl p-4 no-print">
@@ -72,7 +72,8 @@ export default function Dashboard() {
         <select className="inp w-auto" value={kondisi} onChange={(e) => setKondisi(e.target.value)}>
           <option value="">Semua kondisi</option><option value="baik">Baik</option><option value="rusak ringan">Rusak ringan</option><option value="rusak berat">Rusak berat</option><option value="kosong">Belum dicek</option>
         </select>
-        <button className="btn" disabled={!pilih.size} onClick={() => setLabel(semua.filter((a) => pilih.has(a.id)))}><Printer size={16} /> Cetak label ({pilih.size})</button>
+        <button className="btn" disabled={!pilih.size} onClick={() => setLabel({ daftar: semua.filter((a) => pilih.has(a.id)), jenis: "qr" })}><QrCode size={16} /> Cetak QR ({pilih.size})</button>
+        <button className="btn" disabled={!pilih.size} onClick={() => setLabel({ daftar: semua.filter((a) => pilih.has(a.id)), jenis: "barcode" })}><Barcode size={16} /> Cetak barcode ({pilih.size})</button>
         <button className="btn btn-primary" onClick={() => setForm({ aset: null })}><Plus size={16} /> Tambah aset</button>
       </section>
 
@@ -99,7 +100,8 @@ export default function Dashboard() {
                 <td className="p-3">{a.kondisi ? tampilTeks(a.kondisi) : <span className="text-slate-400">Belum dicek</span>}</td>
                 <td className="p-3">
                   <div className="flex justify-end gap-1">
-                    <button className="btn !p-1.5" title="QR & barcode" onClick={() => setLabel([a])}><QrCode size={15} /></button>
+                    <button className="btn !p-1.5" title="Cetak QR code" onClick={() => setLabel({ daftar: [a], jenis: "qr" })}><QrCode size={15} /></button>
+                    <button className="btn !p-1.5" title="Cetak barcode" onClick={() => setLabel({ daftar: [a], jenis: "barcode" })}><Barcode size={15} /></button>
                     <button className="btn !p-1.5" title="Ubah" onClick={() => setForm({ aset: a })}><Pencil size={15} /></button>
                     <button className="btn btn-danger !p-1.5" title="Hapus" onClick={() => hapus(a)}><Trash2 size={15} /></button>
                   </div>

@@ -22,16 +22,39 @@ export function Barcode({ kode, height = 46 }: { kode: string; height?: number }
   return <svg ref={ref} className="max-w-full" />;
 }
 
-/** Barcode tanpa teks yang memenuhi kotaknya (lebar/tinggi mengikuti induk) — dipakai untuk label berukuran tetap. */
-export function BarcodePenuh({ kode }: { kode: string }) {
+const DPMM = 8; // printer label 203 dpi ≈ 8 titik per mm
+
+/** QR code untuk printer thermal 203 dpi: tiap modul = bilangan bulat titik printer (tidak blur), tepi tajam. maxMm = sisi terbesar yang boleh dipakai. */
+export function QrCetak({ kode, maxMm = 26 }: { kode: string; maxMm?: number }) {
+  const [d, setD] = useState<{ n: number; path: string } | null>(null);
+  useEffect(() => {
+    const q = QRCode.create(`${window.location.origin}/aset/${encodeURIComponent(kode)}`, { errorCorrectionLevel: "M" });
+    const n = q.modules.size; let path = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.modules.get(r, c)) path += `M${c + 1} ${r + 1}h1v1h-1z`;
+    setD({ n, path });
+  }, [kode]);
+  if (!d) return null;
+  const total = d.n + 2;                                           // + zona sunyi 1 modul tiap sisi
+  const cell = Math.max(1, Math.floor((maxMm * DPMM) / total));    // titik per modul
+  const mm = (cell * total) / DPMM;
+  return (
+    <svg viewBox={`0 0 ${total} ${total}`} style={{ width: `${mm}mm`, height: `${mm}mm`, display: "block" }} shapeRendering="crispEdges" role="img" aria-label={`QR ${kode}`}>
+      <path d={d.path} fill="#000" />
+    </svg>
+  );
+}
+
+/** Barcode Code 128 tanpa teks, 1 titik printer per modul (lebar bilangan bulat titik), tinggi heightMm. */
+export function BarcodePenuh({ kode, heightMm = 14 }: { kode: string; heightMm?: number }) {
   const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    JsBarcode(el, kode, { format: "CODE128", displayValue: false, margin: 0, width: 2, height: 60 });
-    const w = el.getAttribute("width"), h = el.getAttribute("height");
-    el.setAttribute("viewBox", `0 0 ${parseFloat(w || "0")} ${parseFloat(h || "0")}`);
+    JsBarcode(el, kode, { format: "CODE128", displayValue: false, margin: 0, width: 1, height: 60, lineColor: "#000", background: "#fff" });
+    const w = parseFloat(el.getAttribute("width") || "0");
+    el.setAttribute("viewBox", `0 0 ${w} 60`);
     el.removeAttribute("width"); el.removeAttribute("height");
     el.setAttribute("preserveAspectRatio", "none");
-  }, [kode]);
-  return <svg ref={ref} style={{ width: "100%", height: "100%", display: "block" }} />;
+    el.style.width = `${w / DPMM}mm`; el.style.height = `${heightMm}mm`;
+  }, [kode, heightMm]);
+  return <svg ref={ref} shapeRendering="crispEdges" style={{ display: "block" }} />;
 }
