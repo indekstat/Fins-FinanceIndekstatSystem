@@ -1,53 +1,54 @@
 "use client";
-import { ArrowLeft, Printer } from "lucide-react";
-import { BarcodePenuh, QrCetak } from "./Kode";
-import { tampilTeks, type Aset } from "@/lib/api";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, FileDown, FileImage, Printer } from "lucide-react";
+import type { Aset } from "@/lib/api";
+import { gambarLabel, muatLogo, unduhPdf, unduhPng, UKURAN_MM, type JenisLabel, type Orientasi } from "@/lib/label";
 
-// Ukuran tiap label: 30 mm × 45 mm (portrait). QR code dan barcode dicetak sebagai dua label terpisah.
-const LABEL: React.CSSProperties = { width: "30mm", height: "45mm", boxSizing: "border-box", border: "0.2mm solid #000", background: "#fff", breakInside: "avoid", overflow: "hidden", position: "relative" };
+export type { JenisLabel };
 
-function LabelQr({ a }: { a: Aset }) {
-  return (
-    <div className="lbl" style={{ ...LABEL, padding: "2mm", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between" }}>
-      <div style={{ fontSize: "6pt", fontWeight: 700, lineHeight: 1.1, textAlign: "center", maxHeight: "7mm", overflow: "hidden" }}>{tampilTeks(a.nama)}</div>
-      <QrCetak kode={a.kode} maxMm={26} />
-      <div style={{ fontSize: "5.5pt", fontFamily: "monospace", fontWeight: 700, color: "#000", textAlign: "center", wordBreak: "break-all", lineHeight: 1.1 }}>{a.kode}</div>
-    </div>
-  );
-}
-
-/** Barcode diputar 90° supaya garisnya memanjang di sisi 45 mm (lebih panjang → lebih mudah dipindai). */
-function LabelBarcode({ a }: { a: Aset }) {
-  return (
-    <div className="lbl" style={LABEL}>
-      <div style={{ position: "absolute", left: "50%", top: "50%", width: "40mm", height: "24mm", transform: "translate(-50%,-50%) rotate(-90deg)", display: "flex", flexDirection: "column", gap: "1mm" }}>
-        <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><BarcodePenuh kode={a.kode} heightMm={16} /></div>
-        <div style={{ fontSize: "6pt", fontFamily: "monospace", fontWeight: 700, color: "#000", textAlign: "center", whiteSpace: "nowrap", lineHeight: 1 }}>{a.kode}</div>
-      </div>
-    </div>
-  );
-}
-
-export type JenisLabel = "qr" | "barcode";
-
-/** Satu label = satu halaman cetak 30 × 45 mm (ukuran kertas diatur lewat @page), jadi cocok untuk printer label. */
+/** Pratinjau + cetak/unduh label. Satu label = satu halaman 30×45 mm (potret) atau 45×30 mm (lanskap). */
 export default function LabelCetak({ daftar, jenis, tutup }: { daftar: Aset[]; jenis: JenisLabel; tutup: () => void }) {
+  const [o, setO] = useState<Orientasi>("portrait");
+  const [logo, setLogo] = useState<HTMLImageElement | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { muatLogo().then(setLogo); }, []);
+  const [w, h] = UKURAN_MM[o];
+  const gambar = useMemo(() => (logo === undefined ? [] : daftar.map((a) => gambarLabel(a, jenis, o, logo).toDataURL("image/png"))), [daftar, jenis, o, logo]);
+  const jalan = async (f: typeof unduhPng) => { setBusy(true); try { await f(daftar, jenis, o, logo ?? null); } finally { setBusy(false); } };
+
   return (
     <div className="p-4 print:p-0">
       <style>{`@media print {
-        @page { size: 30mm 45mm; margin: 0; }
+        @page { size: ${w}mm ${h}mm; margin: 0; }
         html, body { margin: 0; padding: 0; background: #fff; }
+        .lbl-wrap { display: block !important; }
         .lbl { border: 0 !important; break-after: page; page-break-after: always; }
         .lbl:last-child { break-after: auto; page-break-after: auto; }
-        .lbl-wrap { display: block !important; }
       }`}</style>
-      <div className="no-print mb-4 flex flex-wrap items-center gap-3">
-        <button className="btn" onClick={tutup}><ArrowLeft size={16} /> Kembali</button>
-        <button className="btn btn-primary" onClick={() => window.print()}><Printer size={16} /> Cetak</button>
-        <span className="text-sm text-slate-500">{daftar.length} label {jenis === "qr" ? "QR code" : "barcode"}, tiap label 1 halaman 30 × 45 mm. Untuk printer thermal 203 dpi (Clabel CT221B): kertas 30 × 45 mm, margin tanpa, skala 100%.</span>
+      <div className="no-print mb-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn" onClick={tutup}><ArrowLeft size={16} /> Kembali</button>
+          <div className="inline-flex overflow-hidden rounded-lg border border-slate-300 bg-white text-sm font-semibold" role="group" aria-label="Orientasi">
+            {(["portrait", "landscape"] as const).map((x) => (
+              <button key={x} onClick={() => setO(x)} className={`px-3 py-2 ${o === x ? "bg-blue-600 text-white" : "hover:bg-slate-100"}`}>
+                {x === "portrait" ? "Portrait 30 × 45" : "Landscape 45 × 30"}
+              </button>
+            ))}
+          </div>
+          <button className="btn btn-primary" onClick={() => window.print()}><Printer size={16} /> Cetak</button>
+          <button className="btn" disabled={busy || logo === undefined} onClick={() => jalan(unduhPng)}><FileImage size={16} /> Unduh PNG{daftar.length > 1 ? " (zip)" : ""}</button>
+          <button className="btn" disabled={busy || logo === undefined} onClick={() => jalan(unduhPdf)}><FileDown size={16} /> Unduh PDF</button>
+        </div>
+        <p className="text-sm text-slate-500">
+          {daftar.length} label {jenis === "qr" ? "QR code" : "barcode"}, tiap label 1 halaman {w} × {h} mm, resolusi 203 dpi (Clabel CT221B).
+          Saat mencetak pilih kertas {w} × {h} mm, margin tanpa, skala 100%.{logo === null && " Logo Indekstat tidak ditemukan (public/logo-indekstat.png)."}
+        </p>
       </div>
       <div className="lbl-wrap" style={{ display: "flex", flexWrap: "wrap", gap: "2mm" }}>
-        {daftar.map((a) => (jenis === "qr" ? <LabelQr key={a.kode} a={a} /> : <LabelBarcode key={a.kode} a={a} />))}
+        {gambar.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={daftar[i].kode} src={src} alt={daftar[i].kode} className="lbl" style={{ width: `${w}mm`, height: `${h}mm`, border: "1px solid #94a3b8", background: "#fff", imageRendering: "pixelated", display: "block" }} />
+        ))}
       </div>
     </div>
   );
