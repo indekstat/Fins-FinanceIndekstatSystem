@@ -23,6 +23,8 @@ services:
     environment:
       - NODE_ENV=production
       - API_URL=http://backend:8000
+      # alamat publik yang ditulis di QR code (tanpa port bila lewat domain/reverse proxy)
+      - NEXT_PUBLIC_APP_URL=${APP_URL:-https://fins.indekstat.com}
     depends_on:
       - backend
 

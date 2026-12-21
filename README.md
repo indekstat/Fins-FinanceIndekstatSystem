@@ -24,7 +24,7 @@ Tanpa Docker: `cd backend && pip install -r requirements.txt && python manage.py
 | `/aset/<ID aset>` | publik | tujuan QR code: nama, kategori, lokasi/PIC, tahun, kondisi, keterangan (tanpa nomor seri) |
 
 - ID aset kosong saat tambah → dibuat otomatis `INV-<kategori>-<lokasi>-<urutan per lokasi>` (mis. `INV-FUR-LB-042`).
-- QR berisi `<alamat situs>/aset/<ID>`; barcode Code 128 berisi ID. Keduanya dibuat di browser, jadi alamat QR mengikuti alamat situs yang dipakai saat mencetak (cetak dari alamat produksi, bukan localhost).
+- QR berisi `https://fins.indekstat.com/aset/<ID>` (alamat resmi; ubah lewat env `APP_URL`, atau lewat kolom "Alamat situs di QR" di layar cetak). Membuka `/aset/<ID>` dari alamat lain (IP/port) otomatis dialihkan ke alamat resmi. Alamat itu harus diarahkan (DNS + reverse proxy) ke port 1317.
 - Memperbarui data dari Excel: `python scripts/konversi_excel.py` (menulis `backend/api/data/aset.json`), lalu `python manage.py import_aset`.
 
 ## Catatan data

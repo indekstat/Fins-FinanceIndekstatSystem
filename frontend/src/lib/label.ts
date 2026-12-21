@@ -5,6 +5,10 @@ import { tampilTeks, type Aset } from "./api";
 export type JenisLabel = "qr" | "barcode";
 export type Orientasi = "portrait" | "landscape";
 
+/** Alamat resmi situs, yang ditulis di QR code: env NEXT_PUBLIC_APP_URL, bila kosong fins.indekstat.com. Tanpa garis miring akhir. */
+export const ALAMAT_RESMI = (process.env.NEXT_PUBLIC_APP_URL || "https://fins.indekstat.com").replace(/\/+$/, "");
+export const alamatBawaan = () => ALAMAT_RESMI;
+
 export const DPMM = 8;                                       // printer label 203 dpi ≈ 8 titik per mm
 export const UKURAN_MM = { portrait: [30, 45], landscape: [45, 30] } as const;
 
@@ -22,9 +26,9 @@ function kotakTeks(c: CanvasRenderingContext2D, t: string, x: number, y: number,
 }
 
 /** Satu label digambar langsung per titik printer (1 mm = 8 px), hitam-putih: hasilnya sama untuk cetak, PNG, dan PDF. */
-export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null): HTMLCanvasElement {
+export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null, alamat = alamatBawaan()): HTMLCanvasElement {
   if (o === "landscape") {                                    // landscape = tata letak portrait yang diputar 90° searah jarum jam, bukan ditata ulang
-    const p = gambarLabel(a, jenis, "portrait", logo);
+    const p = gambarLabel(a, jenis, "portrait", logo, alamat);
     const cv = document.createElement("canvas"); cv.width = p.height; cv.height = p.width;
     const c = cv.getContext("2d")!; c.imageSmoothingEnabled = false;
     c.translate(cv.width, 0); c.rotate(Math.PI / 2); c.drawImage(p, 0, 0);
@@ -52,7 +56,7 @@ export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTML
   const idTinggi = 18;
 
   if (jenis === "qr") {
-    const q = QRCode.create(`${window.location.origin}/aset/${encodeURIComponent(a.kode)}`, { errorCorrectionLevel: "M" });
+    const q = QRCode.create(`${alamat}/aset/${encodeURIComponent(a.kode)}`, { errorCorrectionLevel: "M" });
     const n = q.modules.size, total = n + 2;
     const ruang = land ? Math.min(H - 2 * M, 224) : Math.min(W - 2 * M, H - y - M - idTinggi - 6);
     const cell = Math.max(1, Math.floor(ruang / total)), px = cell * total;
@@ -82,17 +86,17 @@ export function gambarLabel(a: Aset, jenis: JenisLabel, o: Orientasi, logo: HTML
 const unduh = (href: string, nama: string) => { const a = document.createElement("a"); a.href = href; a.download = nama; a.click(); };
 const namaBerkas = (a: Aset, j: JenisLabel) => `${a.kode}-${j}`;
 
-export async function unduhPng(daftar: Aset[], jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null) {
-  if (daftar.length === 1) return unduh(gambarLabel(daftar[0], jenis, o, logo).toDataURL("image/png"), `${namaBerkas(daftar[0], jenis)}.png`);
+export async function unduhPng(daftar: Aset[], jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null, alamat = alamatBawaan()) {
+  if (daftar.length === 1) return unduh(gambarLabel(daftar[0], jenis, o, logo, alamat).toDataURL("image/png"), `${namaBerkas(daftar[0], jenis)}.png`);
   const { default: JSZip } = await import("jszip"); const z = new JSZip();
-  daftar.forEach((a) => z.file(`${namaBerkas(a, jenis)}.png`, gambarLabel(a, jenis, o, logo).toDataURL("image/png").split(",")[1], { base64: true }));
+  daftar.forEach((a) => z.file(`${namaBerkas(a, jenis)}.png`, gambarLabel(a, jenis, o, logo, alamat).toDataURL("image/png").split(",")[1], { base64: true }));
   const url = URL.createObjectURL(await z.generateAsync({ type: "blob" })); unduh(url, `label-${jenis}-${o}.zip`); URL.revokeObjectURL(url);
 }
 
 /** PDF: satu halaman per label, ukuran halaman = ukuran label (30×45 atau 45×30 mm). */
-export async function unduhPdf(daftar: Aset[], jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null) {
+export async function unduhPdf(daftar: Aset[], jenis: JenisLabel, o: Orientasi, logo: HTMLImageElement | null, alamat = alamatBawaan()) {
   const { jsPDF } = await import("jspdf"); const [w, h] = UKURAN_MM[o];
   const pdf = new jsPDF({ orientation: o, unit: "mm", format: [Math.min(w, h), Math.max(w, h)] });
-  daftar.forEach((a, i) => { if (i) pdf.addPage([Math.min(w, h), Math.max(w, h)], o); pdf.addImage(gambarLabel(a, jenis, o, logo).toDataURL("image/png"), "PNG", 0, 0, w, h); });
+  daftar.forEach((a, i) => { if (i) pdf.addPage([Math.min(w, h), Math.max(w, h)], o); pdf.addImage(gambarLabel(a, jenis, o, logo, alamat).toDataURL("image/png"), "PNG", 0, 0, w, h); });
   pdf.save(daftar.length === 1 ? `${namaBerkas(daftar[0], jenis)}.pdf` : `label-${jenis}-${o}.pdf`);
 }

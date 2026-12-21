@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { MapPin, Tag, User, Calendar, Info } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
+import { ALAMAT_RESMI } from "@/lib/label";
 import { api, tampilTeks, type AsetPublik } from "@/lib/api";
 
 const WARNA: Record<string, string> = { baik: "bg-emerald-100 text-emerald-800", "rusak ringan": "bg-amber-100 text-amber-800", "rusak berat": "bg-red-100 text-red-800" };
@@ -12,6 +13,11 @@ export default function HalamanAset() {
   const { kode } = useParams<{ kode: string }>();
   const [a, setA] = useState<AsetPublik | null>(null); const [err, setErr] = useState("");
   useEffect(() => {
+    // QR lama / alamat dengan port atau IP: arahkan ke alamat resmi (tidak berlaku saat pengembangan di localhost)
+    const resmi = new URL(ALAMAT_RESMI);
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.host !== resmi.host) {
+      location.replace(`${ALAMAT_RESMI}/aset/${encodeURIComponent(kode)}`); return;
+    }
     api<AsetPublik>(`/publik/aset/${kode}/`, {}, false).then(setA).catch((e) => setErr(e.status === 404 ? "Aset dengan ID ini tidak ditemukan." : e.message));
   }, [kode]);
 
